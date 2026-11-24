@@ -35,7 +35,6 @@ describe('creating articles', function () {
             'excerpt' => 'Ringkasan artikel.',
             'body' => '<script>alert("x")</script>',
             'read_minutes' => 3,
-            'published_at' => '2025-01-01T10:00',
             'is_featured' => '1',
             'image' => UploadedFile::fake()->image('artikel.jpg'),
         ]);
@@ -45,6 +44,7 @@ describe('creating articles', function () {
         $this->assertModelExists($article);
         expect($article->slug)->toBe('kisah-roti');
         expect($article->is_featured)->toBeTrue();
+        expect($article->published_at->toDateTimeString())->toBe('2026-01-01 12:00:00');
         Storage::disk('public')->assertExists($article->image);
 
         $this->get(route('artikel'))
@@ -66,6 +66,7 @@ describe('creating articles', function () {
         $this->actingAs($admin)->post(route('admin.articles.store'), [
             'title' => 'Artikel Draf',
             'body' => 'Belum untuk publik.',
+            'publish_now' => '0',
             'is_featured' => '0',
         ])->assertRedirect(route('admin.articles.index'));
 
@@ -152,10 +153,37 @@ describe('managing articles', function () {
             ->assertSee('Artikel Untuk Dikelola');
         $this->get(route('admin.articles.create'))
             ->assertOk()
-            ->assertSee('Judul artikel');
+            ->assertSee('Judul artikel')
+            ->assertSee('Terbitkan sekarang')
+            ->assertSee('checked', false);
         $this->get(route('admin.articles.edit', $article))
             ->assertOk()
             ->assertSee('Artikel Untuk Dikelola');
+    });
+
+    it('publishes a scheduled article immediately when requested', function () {
+        $this->travelTo(Carbon::parse('2026-01-01 12:00:00'));
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $article = Article::query()->create([
+            'title' => 'Artikel Terjadwal',
+            'slug' => 'artikel-terjadwal',
+            'published_at' => '2026-01-02 10:00:00',
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.articles.update', $article), [
+            'title' => $article->title,
+            'published_at' => '2026-01-02T10:00',
+            'publish_now' => '1',
+            'is_featured' => '0',
+        ])->assertRedirect(route('admin.articles.index'));
+
+        $article->refresh();
+        expect($article->published_at->toDateTimeString())->toBe('2026-01-01 12:00:00');
+
+        $this->get(route('artikel'))
+            ->assertOk()
+            ->assertSee($article->title);
     });
 
     it('allows admins to remove an article image while editing', function () {

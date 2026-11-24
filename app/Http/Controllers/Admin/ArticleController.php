@@ -32,7 +32,7 @@ class ArticleController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, true);
         $article = new Article($data);
         $article->slug = $this->uniqueSlug($data['title']);
 
@@ -88,7 +88,7 @@ class ArticleController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, bool $publishByDefault = false): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -99,11 +99,17 @@ class ArticleController extends Controller
             'read_minutes' => ['nullable', 'integer', 'min:1', 'max:120'],
             'published_at' => ['nullable', 'date'],
             'is_featured' => ['boolean'],
+            'publish_now' => ['sometimes', 'boolean'],
             'remove_image' => ['sometimes', 'boolean'],
         ]);
 
+        $publishNow = $request->has('publish_now')
+            ? $request->boolean('publish_now')
+            : $publishByDefault;
+
+        $data['published_at'] = $publishNow ? now() : ($data['published_at'] ?? null);
         $data['is_featured'] = $request->boolean('is_featured');
-        unset($data['image'], $data['remove_image']);
+        unset($data['image'], $data['publish_now'], $data['remove_image']);
 
         return $data;
     }

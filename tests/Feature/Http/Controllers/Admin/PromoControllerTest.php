@@ -30,6 +30,12 @@ it('uploads and displays a promo photo and video together', function () {
         ->assertSee($promo->image_url, false)
         ->assertSee($promo->video_url, false)
         ->assertSee('<video', false);
+
+    $this->get(route('promo'))
+        ->assertOk()
+        ->assertSee($promo->image_url, false)
+        ->assertSee($promo->video_url, false)
+        ->assertSee('<video', false);
 });
 
 it('rejects unsupported promo video formats without storing the photo', function () {

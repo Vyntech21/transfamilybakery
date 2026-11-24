@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Promo extends Model
 {
@@ -44,12 +45,24 @@ class Promo extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image ? Storage::disk('public')->url($this->image) : null;
+        if (! $this->image) {
+            return null;
+        }
+
+        return Str::startsWith($this->image, 'images/')
+            ? asset($this->image)
+            : Storage::disk('public')->url($this->image);
     }
 
     public function getVideoUrlAttribute(): ?string
     {
-        return $this->video ? Storage::disk('public')->url($this->video) : null;
+        if (! $this->video) {
+            return null;
+        }
+
+        return Str::startsWith($this->video, 'videos/')
+            ? asset($this->video)
+            : Storage::disk('public')->url($this->video);
     }
 
     /** Link tombol: URL buatan admin, atau WhatsApp dengan pesan otomatis. */

@@ -132,7 +132,7 @@
 
 <section class="sec team-section">
  <div class="wrap team-section-inner">
-  <img src="{{ asset('images/tentang-3.webp') }}" alt="Tim Trans Family Bakery" loading="lazy">
+  <img src="{{ asset('images/tim-transfamily.webp') }}" alt="Tim Trans Family Bakery" loading="lazy">
   <div class="team-card"><span class="eyebrow">Orang di Balik Setiap Kue</span><h2 class="h2">Tim Kami</h2><p>Setiap produk lahir dari kerja sama, ketelitian, dan semangat melayani pelanggan.</p><div class="closing-actions"><a class="btn" href="{{ route('katalog') }}">Lihat Katalog</a><a class="btn ghost" href="{{ route('kontak') }}">Hubungi Kami</a></div></div>
  </div>
 </section>

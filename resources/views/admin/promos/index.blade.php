@@ -23,6 +23,8 @@
       <td>
         <b>{{ $p->title }}</b>
         @if ($p->discount_label)<div class="hint">{{ $p->discount_label }}</div>@endif
+        @if ($p->image)<div class="hint">Foto tersedia</div>@endif
+        @if ($p->video)<div class="hint">Video tersedia</div>@endif
         @if ($p->show_in_bar)<div class="hint">Tampil di bar atas</div>@endif
       </td>
       <td class="hint">

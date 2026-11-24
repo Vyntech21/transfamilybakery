@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Article;
 use App\Models\Promo;
+use App\Models\User;
+use Database\Seeders\ContentSeeder;
+use Database\Seeders\PromoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -9,6 +13,26 @@ it('renders every public page in the site navigation', function () {
     foreach (['home', 'tentang', 'katalog', 'pesat', 'toko', 'artikel', 'promo', 'kontak'] as $route) {
         $this->get(route($route))->assertOk();
     }
+});
+
+it('shows seeded articles on the public listing and detail pages', function () {
+    $this->seed(ContentSeeder::class);
+
+    $articles = Article::published()->get();
+    $article = $articles->firstOrFail();
+    $this->assertDatabaseCount('articles', 10);
+
+    $this->get(route('artikel'))
+        ->assertOk()
+        ->assertSee($article->title)
+        ->assertSee($articles->last()->title)
+        ->assertDontSee('Paling Banyak Dibaca')
+        ->assertDontSee('Cari artikel...')
+        ->assertDontSee('Judul Artikel');
+
+    $this->get(route('artikel.show', $article->slug))
+        ->assertOk()
+        ->assertSee($article->title);
 });
 
 it('shows only running promos in the promo page and lists expired promos separately', function () {
@@ -41,6 +65,39 @@ it('shows only running promos in the promo page and lists expired promos separat
         ->assertSee('Promo Sudah Selesai')
         ->assertDontSee('Promo Belum Dimulai')
         ->assertDontSee('Promo Nonaktif');
+});
+
+it('keeps the sample promo available to admins without publishing it', function () {
+    $this->seed(PromoSeeder::class);
+
+    $admin = User::factory()->create();
+    $admin->forceFill(['is_admin' => true])->save();
+
+    $this->actingAs($admin)
+        ->get(route('admin.promos.index'))
+        ->assertOk()
+        ->assertSee('Contoh Promo: Paket Manis Akhir Pekan')
+        ->assertSee('Demo Promo Foto - Ganti Sebelum Diaktifkan')
+        ->assertSee('Demo Promo Video - Ganti Sebelum Diaktifkan')
+        ->assertSee('Foto tersedia')
+        ->assertSee('Video tersedia');
+
+    $imagePromo = Promo::query()->where('title', 'Demo Promo Foto - Ganti Sebelum Diaktifkan')->firstOrFail();
+    $videoPromo = Promo::query()->where('title', 'Demo Promo Video - Ganti Sebelum Diaktifkan')->firstOrFail();
+
+    $this->get(route('admin.promos.edit', $imagePromo))
+        ->assertOk()
+        ->assertSee($imagePromo->image_url, false);
+    $this->get(route('admin.promos.edit', $videoPromo))
+        ->assertOk()
+        ->assertSee($videoPromo->video_url, false)
+        ->assertSee('<video', false);
+
+    $this->get(route('promo'))
+        ->assertOk()
+        ->assertDontSee('Contoh Promo: Paket Manis Akhir Pekan')
+        ->assertDontSee('Demo Promo Foto - Ganti Sebelum Diaktifkan')
+        ->assertDontSee('Demo Promo Video - Ganti Sebelum Diaktifkan');
 });
 
 it('renders the WhatsApp contact form with the configured contact number', function () {

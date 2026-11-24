@@ -145,28 +145,6 @@
       };
     });
 
-    Alpine.data('articlesPage', function (articles, cats) {
-      return {
-        articles: articles, cats: cats, cat: 'Semua', q: '', shown: 9,
-        pick: function (c) { this.cat = c; this.shown = 9; },
-        get pool() {
-          var c = this.cat, term = this.q.trim().toLowerCase();
-          return this.articles.filter(function (a) {
-            var searchable = (a.title + ' ' + a.excerpt + ' ' + a.category).toLowerCase();
-            return (c === 'Semua' || a.category === c) && (!term || searchable.indexOf(term) > -1);
-          });
-        },
-        get popular() { return this.pool.slice(0, 3); },
-        get featured() { return this.popular[0] || null; },
-        get secondaryPopular() { return this.popular.slice(1, 3); },
-        get rest() { return this.pool.slice(3); },
-        get visible() { return this.rest.slice(0, this.shown); },
-        get hasMore() { return this.rest.length > this.shown; },
-        more: function () { this.shown += 9; },
-        url: function (a) { return '/artikel/' + a.slug; }
-      };
-    });
-
     Alpine.data('contactForm', function (wa) {
       return {
         wa: wa, name: '', phone: '', message: '',

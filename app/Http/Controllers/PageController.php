@@ -61,7 +61,6 @@ class PageController extends Controller
     {
         return view('artikel', [
             'articles' => SiteData::articles(),
-            'cats' => SiteData::articleCategories(),
         ]);
     }
 

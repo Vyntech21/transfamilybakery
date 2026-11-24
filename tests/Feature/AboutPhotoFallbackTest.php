@@ -38,6 +38,7 @@ it('shows available cake photos instead of empty placeholders in the about story
         ->assertOk()
         ->assertSee('images/kolase-2.webp', false)
         ->assertSee('images/kolase-3.webp', false)
+        ->assertSee('images/tim-transfamily.webp', false)
         ->assertDontSee('data-parallax', false)
         ->assertDontSee('images/cerita-pemilik.webp', false);
 });

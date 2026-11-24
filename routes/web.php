@@ -13,7 +13,4 @@ Route::get('/promo', [PageController::class, 'promo'])->name('promo');
 Route::get('/kontak', [PageController::class, 'kontak'])->name('kontak');
 Route::get('/artikel/{slug}', [PageController::class, 'artikelShow'])->name('artikel.show');
 
-// Admin promo (paket transfamily-admin). Hapus baris ini kalau belum dipasang.
-if (file_exists(__DIR__.'/admin.php')) {
-    require __DIR__.'/admin.php';
-}
+require __DIR__.'/admin.php';

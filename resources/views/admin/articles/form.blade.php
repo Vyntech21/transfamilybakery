@@ -38,9 +38,11 @@
     <input id="read_minutes" type="number" name="read_minutes" min="1" max="120" value="{{ old('read_minutes', $article->read_minutes) }}">
   </div>
   <div>
-    <label for="published_at">Waktu publikasi</label>
+    <label for="published_at">Jadwalkan publikasi</label>
     <input id="published_at" type="datetime-local" name="published_at" value="{{ old('published_at', optional($article->published_at)->format('Y-m-d\TH:i')) }}">
-    <div class="hint">Kosong = draf. Isi tanggal lampau untuk tayang sekarang, atau tanggal mendatang untuk menjadwalkan.</div>
+    <input type="hidden" name="publish_now" value="0">
+    <label class="check"><input id="publish_now" type="checkbox" name="publish_now" value="1" @checked(old('publish_now', ! $article->exists))> Terbitkan sekarang</label>
+    <div class="hint">Dicentang secara bawaan untuk artikel baru. Hapus centang dan isi waktu mendatang untuk menjadwalkan, atau kosongkan waktunya untuk menyimpan sebagai draf.</div>
   </div>
 </div>
 

@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Article;
-use App\Models\ArticleCategory;
 use App\Models\Category;
 use App\Models\Outlet;
 use App\Models\Photo;
@@ -193,12 +192,6 @@ class SiteData
             'read' => $a->read_minutes ? "{$a->read_minutes} menit baca" : null,
             'img' => $a->image_url,
         ])->all(), []);
-    }
-
-    public static function articleCategories(): array
-    {
-        return self::safe(fn () => ArticleCategory::orderBy('sort_order')->pluck('name')->all(),
-            ['Cake & Ulang Tahun', 'Oleh-Oleh', 'Parenting & Keluarga', 'Produk & Rekomendasi']);
     }
 
     // ---------- Konten lain ----------
