@@ -25,9 +25,9 @@ class ContentSeeder extends Seeder
 
         // Artikel contoh
         Article::updateOrCreate(['slug' => 'judul-artikel'], [
-            'title'        => 'Judul Artikel',
-            'excerpt'      => 'Ada rasa perhatian yang ikut dibawa ketika kita memilih sesuatu yang bisa dinikmati bersama keluarga, teman, atau orang-orang terdekat. Itulah sebabnya banyak orang meluangkan waktu...',
-            'is_featured'  => true,
+            'title' => 'Judul Artikel',
+            'excerpt' => 'Ada rasa perhatian yang ikut dibawa ketika kita memilih sesuatu yang bisa dinikmati bersama keluarga, teman, atau orang-orang terdekat. Itulah sebabnya banyak orang meluangkan waktu...',
+            'is_featured' => true,
             'published_at' => now(),
         ]);
 
@@ -40,26 +40,22 @@ class ContentSeeder extends Seeder
             Testimonial::firstOrCreate(['quote' => $quote]);
         }
 
-        // Foto galeri Tentang memakai aset yang sudah ada di public/images/.
+        // Keterangan foto halaman Tentang (file gambar diunggah belakangan)
         foreach ([
-            [null,    'Dari dapur kecil untuk Langkat', 'images/kolase-1.webp'],
-            ['dapur', 'Setiap pagi, adonan dibuat dengan hati', 'images/kolase-2.webp'],
-            ['tim',   'Tim kami adalah keluarga', 'images/kolase-3.webp'],
-        ] as $i => [$kind, $caption, $image]) {
-            Photo::updateOrCreate(
+            [null,    'Dari dapur kecil untuk Langkat'],
+            ['dapur', 'Setiap pagi, adonan dibuat dengan hati'],
+            ['tim',   'Tim kami adalah keluarga'],
+        ] as $i => [$kind, $caption]) {
+            Photo::firstOrCreate(
                 ['placement' => 'tentang_galeri', 'caption' => $caption],
-                ['kind' => $kind, 'image' => $image, 'sort_order' => $i + 1]
+                ['kind' => $kind, 'sort_order' => $i + 1]
             );
         }
 
-        // Garis waktu: fakta yang sudah ada di website. Tambah tonggak lain sendiri.
+        // Garis waktu: baru fakta yang sudah ada di website. Tambah tonggak lain sendiri.
         TimelineEvent::updateOrCreate(['year' => 2010, 'title' => 'Trans Family Bakery berdiri'], [
             'description' => 'Berdiri 8 September 2010 di Langkat.',
-            'sort_order'  => 1,
-        ]);
-        TimelineEvent::updateOrCreate(['year' => 2026, 'title' => '15 tahun dipercaya'], [
-            'description' => 'Hadir dengan 6 outlet di Langkat, Binjai, dan Kuala Simpang.',
-            'sort_order'  => 2,
+            'sort_order' => 1,
         ]);
     }
 }

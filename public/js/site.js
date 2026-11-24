@@ -65,29 +65,25 @@
     VanillaTilt.init(document.querySelectorAll('[data-tilt]'), { max: 6, speed: 500, glare: true, 'max-glare': 0.15, perspective: 900 });
   }
 
-  // ---- Parallax latar kutipan (kursor / sentuhan) ----
-  var q3d = document.getElementById('q3d');
-  if (q3d && !calm) {
-    var move = function (e) {
-      var r = q3d.getBoundingClientRect();
-      var x = ((e.clientX - r.left) / r.width - 0.5) * 2, y = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      q3d.style.setProperty('--mx', x.toFixed(3)); q3d.style.setProperty('--my', y.toFixed(3));
-    };
-    q3d.addEventListener('pointermove', move);
-    q3d.addEventListener('pointerleave', function () { q3d.style.setProperty('--mx', 0); q3d.style.setProperty('--my', 0); });
-  }
-
   // ---- Komponen Alpine ----
   document.addEventListener('alpine:init', function () {
     Alpine.data('catalog', function (items, cats, wa) {
       return {
-        items: items, cats: cats, q: '', cat: 'Semua', focus: false,
+        items: items, cats: cats, q: '', cat: new URLSearchParams(window.location.search).get('kategori') || 'Semua',
+        focus: false, shown: 12, sort: 'popular', selected: null,
         match: function (i, t) {
           var n = i.name.toLowerCase();
-          return n.startsWith(t) || n.split(' ').some(function (w) { return w.startsWith(t); }) || (i.keywords || '').toLowerCase().indexOf(t) > -1;
+          return n.startsWith(t) || n.split(' ').some(function (w) { return w.startsWith(t); })
+            || (i.keywords || '').toLowerCase().indexOf(t) > -1
+            || (i.category || '').toLowerCase().indexOf(t) > -1;
         },
         get term() { return this.q.trim().toLowerCase(); },
-        get quick() { return this.items.filter(function (i) { return i.badge; }).slice(0, 4); },
+        get quick() {
+          var priority = ['rolling-durian', 'roll-cake', 'cheesecake', 'brownies', 'roti-es-krim'];
+          return priority.map(function (slug) {
+            return this.items.find(function (item) { return item.slug === slug; });
+          }, this).filter(Boolean);
+        },
         get suggestions() {
           var t = this.term, self = this;
           var list = t ? this.items.filter(function (i) { return self.match(i, t); }) : this.items.filter(function (i) { return i.badge; });
@@ -97,10 +93,22 @@
         get recR() { return this.suggestions.filter(function (_, n) { return n % 2 === 1; }); },
         get filtered() {
           var t = this.term, c = this.cat;
-          return this.items.filter(function (i) {
-            return (c === 'Semua' || i.category === c) && (!t || i.name.toLowerCase().indexOf(t) > -1 || (i.keywords || '').toLowerCase().indexOf(t) > -1);
-          });
+          var list = this.items.filter(function (i) {
+            var itemCategory = (i.category || '').toLowerCase(), selectedCategory = (c || '').toLowerCase();
+            var sameCategory = c === 'Semua' || (itemCategory && selectedCategory && (
+              itemCategory === selectedCategory || itemCategory.indexOf(selectedCategory) > -1 || selectedCategory.indexOf(itemCategory) > -1
+            ));
+            return sameCategory && (!t || this.match(i, t));
+          }, this);
+          if (this.sort === 'popular') {
+            return list.slice().sort(function (a, b) { return (a.rank || 999) - (b.rank || 999); });
+          }
+          return list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'id'); });
         },
+        get visible() { return this.filtered.slice(0, this.shown); },
+        get hasMore() { return this.filtered.length > this.shown; },
+        pickCategory: function (category) { this.cat = category; this.shown = 12; },
+        loadMore: function () { this.shown += 12; },
         wa: function (i) { return 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo kak, saya mau pesan ' + i.name + '.'); },
         rupiah: function (n) { return n ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Hubungi kami'; }
       };
@@ -108,28 +116,64 @@
 
     Alpine.data('outletsPage', function (outlets) {
       return {
-        outlets: outlets, q: '', city: 'Semua',
-        get cities() { return Array.from(new Set(this.outlets.map(function (o) { return o.city; }))); },
-        get filtered() {
+        outlets: outlets, q: '', city: 'Semua', shown: 6, selected: outlets[0] || null,
+        get cities() { return ['Semua'].concat(Array.from(new Set(this.outlets.map(function (o) { return o.city; })))); },
+        get mapEmbedUrl() {
+          if (!this.selected) {
+            return 'https://maps.google.com/maps?q=Trans%20Family%20Bakery%20Stabat&output=embed';
+          }
+          var query = this.selected.address || (this.selected.name + ' ' + this.selected.city);
+          return 'https://maps.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed';
+        },
+        get matches() {
           var t = this.q.trim().toLowerCase(), c = this.city;
           return this.outlets.filter(function (o) {
             return (c === 'Semua' || o.city === c) && (!t || (o.name + ' ' + o.city + ' ' + (o.address || '')).toLowerCase().indexOf(t) > -1);
           });
-        }
+        },
+        get filtered() { return this.matches.slice(0, this.shown); },
+        get remaining() { return Math.max(this.matches.length - this.shown, 0); },
+        get hasMore() { return this.remaining > 0; },
+        syncSelection: function () {
+          if (!this.matches.some(function (outlet) { return this.selected && outlet.slug === this.selected.slug; }, this)) {
+            this.selected = this.matches[0] || null;
+          }
+        },
+        selectCity: function (city) { this.city = city; this.shown = 6; this.syncSelection(); },
+        selectOutlet: function (outlet) { this.selected = outlet; },
+        loadMore: function () { this.shown += 3; }
       };
     });
 
     Alpine.data('articlesPage', function (articles, cats) {
       return {
-        articles: articles, cats: cats, cat: 'Semua', shown: 6,
-        pick: function (c) { this.cat = c; this.shown = 6; },
-        get pool() { var c = this.cat; return this.articles.filter(function (a) { return c === 'Semua' || a.category === c; }); },
-        get featured() { return this.cat === 'Semua' ? this.pool[0] : null; },
-        get rest() { return this.cat === 'Semua' ? this.pool.slice(1) : this.pool; },
+        articles: articles, cats: cats, cat: 'Semua', q: '', shown: 9,
+        pick: function (c) { this.cat = c; this.shown = 9; },
+        get pool() {
+          var c = this.cat, term = this.q.trim().toLowerCase();
+          return this.articles.filter(function (a) {
+            var searchable = (a.title + ' ' + a.excerpt + ' ' + a.category).toLowerCase();
+            return (c === 'Semua' || a.category === c) && (!term || searchable.indexOf(term) > -1);
+          });
+        },
+        get popular() { return this.pool.slice(0, 3); },
+        get featured() { return this.popular[0] || null; },
+        get secondaryPopular() { return this.popular.slice(1, 3); },
+        get rest() { return this.pool.slice(3); },
         get visible() { return this.rest.slice(0, this.shown); },
         get hasMore() { return this.rest.length > this.shown; },
-        more: function () { this.shown += 6; },
+        more: function () { this.shown += 9; },
         url: function (a) { return '/artikel/' + a.slug; }
+      };
+    });
+
+    Alpine.data('contactForm', function (wa) {
+      return {
+        wa: wa, name: '', phone: '', message: '',
+        send: function () {
+          var text = 'Halo Trans Family Bakery, saya ' + this.name + ' (' + this.phone + '). ' + this.message;
+          window.location.href = 'https://wa.me/' + this.wa + '?text=' + encodeURIComponent(text);
+        }
       };
     });
   });

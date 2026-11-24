@@ -1,7 +1,8 @@
-# Admin Promo TransFamily Bakery
+# Admin TransFamily Bakery
 
-Admin sederhana (Blade + login Laravel), tanpa paket tambahan.
-Promo bisa dinyalakan/dimatikan dan dijadwalkan; website otomatis menampilkannya.
+Admin sederhana (Blade + login Laravel), tanpa paket tambahan. Promo dan Artikel dapat
+dikelola dari menu admin; promo aktif dan artikel yang sudah dipublikasikan otomatis
+ditampilkan di website.
 
 ## Pasang
 1. Salin isi folder ini ke project (app, config, database, resources, routes).
@@ -18,17 +19,19 @@ Promo bisa dinyalakan/dimatikan dan dijadwalkan; website otomatis menampilkannya
        php artisan migrate
        php artisan db:seed --class=AdminSeeder
        php artisan db:seed --class=PromoSeeder      # opsional (promo contoh, nonaktif)
-       php artisan storage:link                     # agar gambar promo tampil
+       php artisan storage:link                     # agar gambar/video promo dan gambar artikel tampil
    Setelah akun admin jadi, HAPUS ADMIN_PASSWORD dari .env.
-5. Sambungkan ke website (di file Blade halaman depan):
-       @include('partials.promo-bar')       {{-- tepat setelah <body> --}}
-       @include('partials.promo-section')   {{-- di bagian mana pun, mis. setelah testimoni --}}
-6. Buka http://transfamilybakery.test/admin/login
+5. Promo sudah terhubung ke website: promo aktif muncul di beranda. Centang "Tampilkan juga
+   di bar atas website" untuk menampilkannya pada bar atas. Di form promo, unggah foto
+   (JPG/PNG/WebP) dan/atau video (MP4/WebM); keduanya tampil pada kartu promo di beranda.
+   Batas unggahan saat ini 2 MB per file, mengikuti batas PHP server.
+6. Masuk ke /admin/login, pilih menu Artikel, lalu tambah artikel. Waktu publikasi kosong
+   menyimpan artikel sebagai draf; tanggal mendatang menjadwalkan artikel.
 
 ## Cara kerja
 Promo tayang di website bila: saklar "Aktif" menyala DAN tanggal sekarang di antara
 "Mulai" dan "Berakhir" (kosong = tanpa batas). Tidak ada promo tayang = bagian promo
-tidak muncul sama sekali.
+tidak muncul sama sekali. Artikel yang dijadwalkan baru tampil saat waktu publikasinya tiba.
 
 ## Catatan keamanan
 - Login dibatasi 5 percobaan per menit.

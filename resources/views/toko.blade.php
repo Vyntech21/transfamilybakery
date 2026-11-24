@@ -1,36 +1,55 @@
 @extends('layouts.site')
 @section('title', 'Outlet Kami')
-@section('description', 'Daftar outlet Trans Family Bakery di Stabat, Binjai, Stabor, Pangkalan Berandan, dan Kuala Simpang.')
+@section('description', 'Temukan outlet Trans Family Bakery di Langkat, Binjai, dan Kuala Simpang.')
 
 @section('content')
 <div x-data="outletsPage(@js($outlets))">
- <section class="toko-hero">
-  <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span><span class="wheat"></span>
-  <div class="wrap tc">
-   <div class="eyebrow light">Toko Kami</div>
-   <h1>Kunjungi Outlet Trans Family Bakery Terdekat</h1>
-   <p class="lead light">Temukan outlet Trans Family Bakery di Langkat, Binjai, dan Kuala Simpang. Setiap toko siap menyambut Anda dengan roti fresh, kue lezat, dan oleh-oleh khas Langkat yang selalu istimewa.</p>
-   <div class="searchbox slim"><input type="search" x-model="q" placeholder="Cari outlet..." aria-label="Cari outlet"></div>
-   <div class="chips">
-    <button type="button" class="chip light" :class="{ on: city === 'Semua' }" @click="city = 'Semua'">Semua</button>
-    <template x-for="c in cities" :key="c"><button type="button" class="chip light" :class="{ on: city === c }" @click="city = c" x-text="c"></button></template>
-   </div>
+ <section class="outlet-hero">
+  <div class="wrap outlet-hero-inner">
+   <span class="eyebrow">Dekat denganmu</span><h1>Kunjungi Outlet Terdekat</h1>
+   <p class="lead">Temukan Trans Family Bakery di Langkat, Binjai, dan Kuala Simpang.</p>
+   <div class="outlet-quick-stats"><b>{{ count($outlets) }} outlet</b><span>Jam buka mengikuti informasi masing-masing outlet</span></div>
   </div>
  </section>
 
  <section class="sec wrap">
-  <div class="grid3 cards-eq">
-   <template x-for="o in filtered" :key="o.name">
-    <article class="card ocard">
-     <div class="ph shot-wide"><template x-if="o.img"><img :src="o.img" alt="" loading="lazy"></template><span x-text="o.name"></span></div>
-     <h4 x-text="o.name"></h4>
-     <p x-text="o.address || 'Alamat lengkap segera diperbarui. Hubungi kami via WhatsApp.'"></p>
-     <p class="muted">Jam buka: <span x-text="o.hours"></span></p>
-     <div class="btns"><a class="btn" :href="o.route" target="_blank" rel="noopener">Rute →</a><a class="btn ghost" :href="o.wa" target="_blank" rel="noopener">✆ WhatsApp</a></div>
-    </article>
-   </template>
+  <div class="outlet-filters">
+   <div class="chips">
+    <button type="button" class="chip" :class="{ on: city === 'Semua' }" @click="selectCity('Semua')">Semua</button>
+    <template x-for="c in cities.slice(1)" :key="c"><button type="button" class="chip" :class="{ on: city === c }" @click="selectCity(c)" x-text="c"></button></template>
+   </div>
+   <label class="outlet-search"><span class="sr-only">Cari outlet atau kota</span><input type="search" x-model="q" @input="shown = 6; syncSelection()" placeholder="Cari outlet atau kota..."><span aria-hidden="true">⌕</span></label>
   </div>
-  <p class="muted tc" x-show="!filtered.length">Outlet tidak ditemukan.</p>
+
+  <div class="outlet-browser">
+   <div class="outlet-results">
+    <div class="outlet-results-heading"><h2>Daftar Outlet</h2><span><b x-text="matches.length"></b> lokasi</span></div>
+    <div class="outlet-selector-list">
+     <template x-for="o in filtered" :key="o.slug">
+      <button type="button" class="outlet-selector" :class="{ selected: selected && selected.slug === o.slug }" @click="selectOutlet(o)">
+       <template x-if="o.img"><img :src="o.img" :alt="o.name" loading="lazy"></template><span class="outlet-thumb" x-show="!o.img">TF</span>
+       <span class="outlet-selector-text"><b x-text="o.name"></b><small x-text="o.city + ' · ' + o.hours"></small></span><span class="outlet-selector-arrow">→</span>
+      </button>
+     </template>
+    </div>
+    <p class="empty-note" x-show="!matches.length">Outlet tidak ditemukan.</p>
+    <button class="btn ghost outlet-load-more" type="button" x-show="hasMore" @click="loadMore()">Muat outlet lainnya</button>
+   </div>
+
+   <aside class="outlet-map-panel">
+    <div class="outlet-map-frame"><iframe title="Peta lokasi outlet Trans Family Bakery" :src="mapEmbedUrl" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><span class="map-pin" aria-hidden="true">⌖</span></div>
+    <template x-if="selected">
+     <div class="outlet-selected-card">
+      <span class="eyebrow" x-text="selected.city"></span><h3 x-text="selected.name"></h3>
+      <p x-text="selected.address || 'Alamat lengkap dapat ditanyakan melalui WhatsApp.'"></p>
+      <p class="outlet-hours">Buka: <span x-text="selected.hours"></span></p>
+      <div class="outlet-actions"><a class="btn" :href="selected.route" target="_blank" rel="noopener">Arah ke Outlet →</a><a class="btn ghost" :href="selected.wa" target="_blank" rel="noopener">Telepon / WhatsApp</a></div>
+     </div>
+    </template>
+   </aside>
+  </div>
  </section>
+
+ <section class="sec outlet-cta-section"><div class="wrap"><div class="closing-banner"><div><span class="eyebrow">Tidak sempat ke outlet?</span><h2>Pesan Antar Saja</h2><p>Tanyakan layanan Si PESAT untuk area Stabat dan sekitarnya.</p></div><div class="closing-actions"><a class="btn" href="{{ route('pesat') }}">Pesan via Si PESAT</a><a class="btn ghost" href="{{ route('kontak') }}">Hubungi Kami</a></div></div></div></section>
 </div>
 @endsection

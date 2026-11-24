@@ -29,6 +29,15 @@
   <label class="check"><input type="checkbox" name="remove_image" value="1"> Hapus gambar</label>
 @endif
 
+<label for="video">Video promo (MP4/WebM, maks 2 MB)</label>
+<input id="video" type="file" name="video" accept="video/mp4,video/webm">
+<div class="hint">Foto dan video boleh diunggah bersamaan.</div>
+@if ($promo->video_url)
+  <p class="hint">Video sekarang:</p>
+  <video src="{{ $promo->video_url }}" controls playsinline preload="metadata" style="display:block;max-width:320px;width:100%;margin-top:4px"></video>
+  <label class="check"><input type="checkbox" name="remove_video" value="1"> Hapus video</label>
+@endif
+
 <div class="row2">
   <div>
     <label for="starts_at">Mulai</label>

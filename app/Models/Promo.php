@@ -11,10 +11,10 @@ class Promo extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'is_active'   => 'boolean',
+        'is_active' => 'boolean',
         'show_in_bar' => 'boolean',
-        'starts_at'   => 'datetime',
-        'ends_at'     => 'datetime',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
     ];
 
     /** Promo yang sedang tampil di website: saklar aktif + dalam rentang tanggal. */
@@ -38,12 +38,18 @@ class Promo extends Model
         if ($this->ends_at && $this->ends_at->isPast()) {
             return 'berakhir';
         }
+
         return 'tayang';
     }
 
     public function getImageUrlAttribute(): ?string
     {
         return $this->image ? Storage::disk('public')->url($this->image) : null;
+    }
+
+    public function getVideoUrlAttribute(): ?string
+    {
+        return $this->video ? Storage::disk('public')->url($this->video) : null;
     }
 
     /** Link tombol: URL buatan admin, atau WhatsApp dengan pesan otomatis. */
@@ -53,6 +59,7 @@ class Promo extends Model
             return $this->cta_url;
         }
         $text = "Halo kak, saya mau pesan promo: {$this->title}";
-        return 'https://wa.me/' . config('promo.whatsapp') . '?text=' . rawurlencode($text);
+
+        return 'https://wa.me/'.config('promo.whatsapp').'?text='.rawurlencode($text);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\PromoController;
 use App\Http\Middleware\EnsureAdmin;
@@ -14,6 +15,7 @@ Route::prefix('admin')->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('admin.logout');
         Route::get('/', fn () => redirect()->route('admin.promos.index'))->name('admin.home');
 
+        Route::resource('articles', ArticleController::class)->except('show')->names('admin.articles');
         Route::patch('promos/{promo}/toggle', [PromoController::class, 'toggle'])->name('admin.promos.toggle');
         Route::resource('promos', PromoController::class)->except('show')->names('admin.promos');
     });

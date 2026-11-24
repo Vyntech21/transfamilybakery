@@ -8,7 +8,7 @@
 <title>@yield('title', 'Oleh-Oleh Manis Khas Langkat') | TransFamily Bakery</title>
 <meta name="description" content="@yield('description', 'Roti dan kue halal, fresh setiap hari. Oleh-oleh khas Langkat sejak 2010.')">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;800&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
 <link rel="stylesheet" href="{{ asset('css/site.css') }}">
@@ -17,7 +17,6 @@
 <body x-data="{ open: false }">
 @includeIf('partials.promo-bar')
 
-@php($nav = [['home', 'Beranda'], ['tentang', 'Tentang'], ['katalog', 'Katalog'], ['pesat', 'Layanan'], ['toko', 'Toko'], ['artikel', 'Artikel']])
 <header class="site-head">
  <div class="wrap nav">
   @php($logoUrl = SiteData::img('images/logo.webp'))
@@ -26,11 +25,28 @@
   </a>
   <button class="burger" @click="open = !open" :aria-expanded="open" aria-label="Menu">☰</button>
   <nav class="menu" :class="{ open: open }">
-   @foreach ($nav as [$r, $label])
-    <a href="{{ route($r) }}" class="{{ request()->routeIs($r . '*') ? 'on' : '' }}">{{ $label }}</a>
-   @endforeach
-   <a href="#kontak">Kontak</a>
-   <a class="btn" href="{{ Wa::link('Halo kak, saya mau pesan kuenya!') }}" target="_blank" rel="noopener">Pesan Kue Sekarang</a>
+   <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'on' : '' }}">Beranda</a>
+   <a href="{{ route('tentang') }}" class="{{ request()->routeIs('tentang') ? 'on' : '' }}">Tentang</a>
+   <a href="{{ route('katalog') }}" class="{{ request()->routeIs('katalog') ? 'on' : '' }}">Katalog</a>
+   <details class="nav-dropdown" @if (request()->routeIs('pesat')) open @endif>
+    <summary class="{{ request()->routeIs('pesat') ? 'on' : '' }}">Layanan</summary>
+    <div class="nav-submenu">
+     <a href="{{ route('pesat') }}">Si PESAT</a>
+     <a href="{{ route('katalog', ['kategori' => 'Cake Ulang Tahun']) }}">Kue Ulang Tahun</a>
+     <a href="{{ route('katalog', ['kategori' => 'Oleh-Oleh & Hampers']) }}">Hampers &amp; Oleh-Oleh</a>
+    </div>
+   </details>
+   <details class="nav-dropdown" @if (request()->routeIs('toko')) open @endif>
+    <summary class="{{ request()->routeIs('toko') ? 'on' : '' }}">Toko</summary>
+    <div class="nav-submenu">
+     <a href="{{ route('toko') }}">Semua Outlet</a>
+     <a href="{{ route('kontak') }}">Alamat &amp; Kontak</a>
+    </div>
+   </details>
+   <a href="{{ route('artikel') }}" class="{{ request()->routeIs('artikel*') ? 'on' : '' }}">Artikel</a>
+   <a href="{{ route('promo') }}" class="{{ request()->routeIs('promo') ? 'on' : '' }}">Promo</a>
+   <a href="{{ route('kontak') }}" class="{{ request()->routeIs('kontak') ? 'on' : '' }}">Kontak</a>
+   <a class="btn nav-cta" href="{{ Wa::link('Halo kak, saya mau pesan kuenya!') }}" target="_blank" rel="noopener">Pesan Kue</a>
   </nav>
  </div>
 </header>
@@ -38,15 +54,20 @@
 <main>@yield('content')</main>
 
 <footer id="kontak" class="site-foot">
- <div class="wrap foot-grid">
-  <div><h6>Buka Setiap Hari</h6>{{ SiteData::setting('hours', 'Senin – Minggu: 07.30 – 22.30') }} WIB</div>
-  <div><h6>Kunjungi Kami</h6>{{ SiteData::setting('address', 'Jl. KH. Zainul Arifin No.9, Kwala Bingai, Kec. Stabat, Kabupaten Langkat, Sumatera Utara 20811, Indonesia') }}</div>
-  <div><h6>Ikuti Kami</h6>
-   <a href="{{ config('site.instagram') }}" target="_blank" rel="noopener">Instagram</a> ·
-   <a href="{{ config('site.facebook') }}" target="_blank" rel="noopener">Facebook</a> ·
-   <a href="{{ config('site.tiktok') }}" target="_blank" rel="noopener">TikTok</a>
+ <div class="wrap footer-main">
+  <div class="footer-brand">
+   @if ($logoUrl)<img class="footer-logo" src="{{ $logoUrl }}" alt="Trans Family Bakery">@endif
+   <p>Oleh-oleh khas Langkat, dibuat fresh dan halal sejak 2010.</p>
+   <strong>{{ SiteData::setting('address', 'Jl. KH. Zainul Arifin No.9, Kwala Bingai, Kec. Stabat, Kabupaten Langkat, Sumatera Utara 20811, Indonesia') }}</strong>
   </div>
-  <a class="btn" href="{{ Wa::link('Halo kak, saya mau order kuenya.') }}" target="_blank" rel="noopener">Beli Online →</a>
+  <div><h6>Produk</h6><a href="{{ route('katalog') }}">Lihat Katalog</a><a href="{{ route('promo') }}">Promo Terbaru</a><a href="{{ route('artikel') }}">Artikel Populer</a></div>
+  <div><h6>Layanan</h6><a href="{{ route('pesat') }}">Si PESAT</a><a href="{{ route('toko') }}">Cari Outlet</a><a href="{{ route('kontak') }}">Hubungi Kami</a></div>
+  <div><h6>Informasi</h6><p>Buka setiap hari<br>{{ SiteData::setting('hours', '07.30 – 22.30') }} WIB</p><div class="footer-social">
+   <a href="{{ config('site.instagram') }}" target="_blank" rel="noopener">Instagram</a>
+   <a href="{{ config('site.facebook') }}" target="_blank" rel="noopener">Facebook</a>
+   <a href="{{ config('site.tiktok') }}" target="_blank" rel="noopener">TikTok</a>
+  </div></div>
+  <a class="btn footer-cta" href="{{ Wa::link('Halo kak, saya mau order kuenya.') }}" target="_blank" rel="noopener">Pesan Sekarang →</a>
  </div>
  <div class="copy">© {{ date('Y') }} TransFamily Bakery. All rights reserved.</div>
 </footer>

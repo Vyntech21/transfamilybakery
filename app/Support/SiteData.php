@@ -2,6 +2,15 @@
 
 namespace App\Support;
 
+use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\Category;
+use App\Models\Outlet;
+use App\Models\Photo;
+use App\Models\Product;
+use App\Models\Setting;
+use App\Models\Testimonial;
+use App\Models\TimelineEvent;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -15,6 +24,7 @@ class SiteData
     {
         try {
             $r = $fn();
+
             return $r === [] ? $fallback : $r;
         } catch (\Throwable $e) {
             return $fallback;
@@ -24,7 +34,7 @@ class SiteData
     public static function setting(string $key, ?string $default = null): ?string
     {
         try {
-            return \App\Models\Setting::get($key) ?: $default;
+            return Setting::get($key) ?: $default;
         } catch (\Throwable $e) {
             return $default;
         }
@@ -49,10 +59,10 @@ class SiteData
             $files = array_merge($files, glob(public_path("images/hero/*.{$ext}")) ?: []);
         }
         sort($files);
-        $urls = array_map(fn ($f) => asset('images/hero/' . basename($f)), $files);
+        $urls = array_map(fn ($f) => asset('images/hero/'.basename($f)), $files);
 
         return [
-            'left'  => array_values(array_filter($urls, fn ($v, $k) => $k % 2 === 0, ARRAY_FILTER_USE_BOTH)),
+            'left' => array_values(array_filter($urls, fn ($v, $k) => $k % 2 === 0, ARRAY_FILTER_USE_BOTH)),
             'right' => array_values(array_filter($urls, fn ($v, $k) => $k % 2 === 1, ARRAY_FILTER_USE_BOTH)),
         ];
     }
@@ -66,13 +76,13 @@ class SiteData
         }
         sort($files);
 
-        return array_map(fn ($f) => asset('images/hero-bg/' . basename($f)), $files);
+        return array_map(fn ($f) => asset('images/hero-bg/'.basename($f)), $files);
     }
 
     // ---------- Produk ----------
     public static function products(): array
     {
-        return self::safe(fn () => \App\Models\Product::active()->with('category')
+        return self::safe(fn () => Product::active()->with('category')
             ->orderBy('sort_order')->orderBy('name')->get()
             ->map(fn ($p) => self::product($p->name, $p->slug, $p->price, $p->badge, $p->image,
                 $p->category?->label, $p->best_seller_rank, $p->search_keywords))->all(),
@@ -82,7 +92,7 @@ class SiteData
     public static function bestSellers(): array
     {
         return Cache::remember('site.bestsellers', 600, fn () => self::safe(
-            fn () => \App\Models\Product::bestSellers()->with('category')->get()
+            fn () => Product::bestSellers()->with('category')->get()
                 ->map(fn ($p) => self::product($p->name, $p->slug, $p->price, $p->badge, $p->image,
                     $p->category?->label, $p->best_seller_rank, $p->search_keywords))->all(),
             array_values(array_filter(self::fallbackProducts(), fn ($p) => $p['rank']))
@@ -91,15 +101,29 @@ class SiteData
 
     public static function categories(): array
     {
-        return self::safe(fn () => \App\Models\Category::orderBy('sort_order')->get()
+        return self::safe(fn () => Category::orderBy('sort_order')->get()
             ->map(fn ($c) => $c->label)->unique()->values()->all(),
             ['Roti Jadul & Tradisional', 'Roti Modern & Kekinian', 'Cake Ulang Tahun', 'Cheesecake', 'Khas Langkat', 'Pastry', 'Oleh-Oleh & Hampers']);
     }
 
     private static function product($name, $slug, $price, $badge, $image, $cat, $rank, $kw): array
     {
+        $categoryImages = [
+            'Roti Jadul & Tradisional' => 'images/produk-roti-jadul.webp',
+            'Roti Modern & Kekinian' => 'images/produk-roti-modern.webp',
+            'Cake Ulang Tahun' => 'images/produk-kue-ultah.webp',
+            'Kue & Cake Ulang Tahun' => 'images/produk-kue-ultah.webp',
+            'Cheesecake' => 'images/produk-cheesecake.webp',
+            'Cheesecake & Mini Cake' => 'images/produk-cheesecake.webp',
+            'Khas Langkat' => 'images/produk-khas-langkat.webp',
+            'Pastry' => 'images/produk-roti-modern.webp',
+            'Pastry & Snack Gurih' => 'images/produk-roti-modern.webp',
+            'Oleh-Oleh & Hampers' => 'images/produk-hampers.webp',
+        ];
+
         return ['name' => $name, 'slug' => $slug, 'price' => $price, 'badge' => $badge,
-            'img' => self::img($image), 'category' => $cat, 'rank' => $rank, 'keywords' => $kw];
+            'img' => self::img($image) ?: self::img($categoryImages[$cat] ?? null),
+            'category' => $cat, 'rank' => $rank, 'keywords' => $kw];
     }
 
     private static function fallbackProducts(): array
@@ -126,7 +150,7 @@ class SiteData
     // ---------- Outlet ----------
     public static function outlets(): array
     {
-        return self::safe(fn () => \App\Models\Outlet::active()->get()->map(fn ($o) => self::outlet(
+        return self::safe(fn () => Outlet::active()->get()->map(fn ($o) => self::outlet(
             $o->name, $o->slug, $o->city, $o->address, $o->opening_hours, $o->wa_number, $o->maps_url, $o->image))->all(),
             self::fallbackOutlets());
     }
@@ -137,11 +161,11 @@ class SiteData
         $query = $address ?: "TransFamily Bakery {$city}";
 
         return [
-            'name'    => 'Outlet ' . $name, 'slug' => $slug, 'city' => $city, 'address' => $address,
-            'hours'   => $hours ?: 'Senin – Minggu: 07.30 – 22.30',
-            'wa'      => 'https://wa.me/' . ($wa ?: self::wa()) . '?text=' . rawurlencode("Halo kak, saya mau tanya outlet {$name}."),
-            'route'   => $maps ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query),
-            'img'     => self::img($image ?: "images/outlet-{$slug}.webp"),
+            'name' => 'Outlet '.$name, 'slug' => $slug, 'city' => $city, 'address' => $address,
+            'hours' => $hours ?: 'Senin – Minggu: 07.30 – 22.30',
+            'wa' => 'https://wa.me/'.($wa ?: self::wa()).'?text='.rawurlencode("Halo kak, saya mau tanya outlet {$name}."),
+            'route' => $maps ?: 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query),
+            'img' => self::img($image ?: "images/outlet-{$slug}.webp"),
         ];
     }
 
@@ -163,28 +187,24 @@ class SiteData
     // ---------- Artikel ----------
     public static function articles(): array
     {
-        return self::safe(fn () => \App\Models\Article::published()->with('category')->get()->map(fn ($a) => [
+        return self::safe(fn () => Article::published()->with('category')->get()->map(fn ($a) => [
             'title' => $a->title, 'slug' => $a->slug, 'excerpt' => $a->excerpt, 'body' => $a->body,
-            'category' => $a->category?->name, 'date' => $a->published_at?->translatedFormat('d M Y'),
+            'category' => $a->category?->name ?? 'Umum', 'date' => $a->published_at?->translatedFormat('d M Y'),
             'read' => $a->read_minutes ? "{$a->read_minutes} menit baca" : null,
-            'img' => self::img($a->image),
-        ])->all(), [[
-            'title' => 'Judul Artikel', 'slug' => 'judul-artikel', 'category' => 'Produk & Rekomendasi',
-            'excerpt' => 'Ada rasa perhatian yang ikut dibawa ketika kita memilih sesuatu yang bisa dinikmati bersama keluarga, teman, atau orang-orang terdekat. Itulah sebabnya banyak orang meluangkan waktu...',
-            'body' => null, 'date' => now()->translatedFormat('d M Y'), 'read' => '3 menit baca', 'img' => null,
-        ]]);
+            'img' => $a->image_url,
+        ])->all(), []);
     }
 
     public static function articleCategories(): array
     {
-        return self::safe(fn () => \App\Models\ArticleCategory::orderBy('sort_order')->pluck('name')->all(),
+        return self::safe(fn () => ArticleCategory::orderBy('sort_order')->pluck('name')->all(),
             ['Cake & Ulang Tahun', 'Oleh-Oleh', 'Parenting & Keluarga', 'Produk & Rekomendasi']);
     }
 
     // ---------- Konten lain ----------
     public static function testimonials(): array
     {
-        return self::safe(fn () => \App\Models\Testimonial::active()->pluck('quote')->all(), [
+        return self::safe(fn () => Testimonial::active()->pluck('quote')->all(), [
             'Nggak nyangka mini cake bisa seenak ini. Meski ukurannya kecil, rasanya tetap sama lembut, manisnya pas, dan benar-benar bikin nagih',
             'Harga yg murah tapi rasa mahal, sangat cocok buat beli oleh oleh',
             'Tempatnya nyaman dan bersih, pilihan kue dan rotinya enak-enak. Aku sering beli di sini. Cuma sayang, ada beberapa roti yang pernah aku coba dan mau cari lagi, ternyata sudah nggak ada. Semoga nanti ada lagi ya',
@@ -195,32 +215,33 @@ class SiteData
     {
         $fallback = [
             'tentang_galeri' => [
-                ['caption' => 'Dari dapur kecil untuk Langkat', 'kind' => null, 'file' => 'images/kolase-1.webp'],
-                ['caption' => 'Setiap pagi, adonan dibuat dengan hati', 'kind' => 'dapur', 'file' => 'images/kolase-2.webp'],
-                ['caption' => 'Tim kami adalah keluarga', 'kind' => 'tim', 'file' => 'images/kolase-3.webp'],
+                ['caption' => 'Dari dapur kecil untuk Langkat', 'kind' => null, 'file' => 'images/tentang-1.webp'],
+                ['caption' => 'Setiap pagi, adonan dibuat dengan hati', 'kind' => 'dapur', 'file' => 'images/tentang-2.webp'],
+                ['caption' => 'Tim kami adalah keluarga', 'kind' => 'tim', 'file' => 'images/tentang-3.webp'],
             ],
-            // Foto orang/dapur belum tersedia; tampilkan placeholder sampai diisi lewat tabel photos.
             'tentang_cerita' => [
-                ['caption' => 'Pemilik', 'kind' => 'pemilik', 'file' => null],
-                ['caption' => 'Tim kami', 'kind' => 'tim', 'file' => null],
-                ['caption' => 'Suasana dapur', 'kind' => 'dapur', 'file' => null],
-                ['caption' => 'Ulang tahun toko', 'kind' => 'ulang_tahun', 'file' => null],
+                ['caption' => 'Kue untuk momen istimewa', 'kind' => 'kue', 'file' => 'images/kolase-2.webp'],
+                ['caption' => 'Cheesecake pilihan', 'kind' => 'kue', 'file' => 'images/kolase-3.webp'],
+                ['caption' => 'Bolu favorit keluarga', 'kind' => 'kue', 'file' => 'images/kolase-4.webp'],
+                ['caption' => 'Ragam rasa untuk oleh-oleh', 'kind' => 'produk', 'file' => 'images/kolase-5.webp'],
             ],
         ][$placement] ?? [];
 
         $fallback = array_map(fn ($p) => ['caption' => $p['caption'], 'kind' => $p['kind'], 'img' => self::img($p['file'])], $fallback);
 
-        return self::safe(fn () => \App\Models\Photo::placement($placement)->get()->map(fn ($p) => [
-            'caption' => $p->caption, 'kind' => $p->kind, 'img' => self::img($p->image)])->all(), $fallback);
+        return self::safe(fn () => Photo::placement($placement)->get()->map(fn ($p, $index) => [
+            'caption' => $p->caption, 'kind' => $p->kind,
+            'img' => self::img($p->image) ?: ($fallback[$index]['img'] ?? null),
+        ])->all(), $fallback);
     }
 
     public static function timeline(): array
     {
-        return self::safe(fn () => \App\Models\TimelineEvent::orderBy('year')->orderBy('sort_order')->get()->map(fn ($t) => [
+        return self::safe(fn () => TimelineEvent::orderBy('year')->orderBy('sort_order')->get()->map(fn ($t) => [
             'year' => $t->year, 'title' => $t->title, 'text' => $t->description])->all(), [
-            ['year' => 2010, 'title' => 'Trans Family Bakery berdiri', 'text' => 'Berdiri 8 September 2010 di Langkat.'],
-            ['year' => 2026, 'title' => '15 tahun dipercaya', 'text' => 'Hadir dengan 6 outlet di Langkat, Binjai, dan Kuala Simpang.'],
-        ]);
+                ['year' => 2010, 'title' => 'Trans Family Bakery berdiri', 'text' => 'Berdiri 8 September 2010 di Langkat.'],
+                ['year' => 2026, 'title' => '15 tahun dipercaya', 'text' => 'Hadir dengan 6 outlet di Langkat, Binjai, dan Kuala Simpang.'],
+            ]);
     }
 
     public static function citaRasa(): array

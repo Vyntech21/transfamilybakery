@@ -13,8 +13,4 @@
     · <u>Pesan sekarang</u> →
   </a>
 </div>
-<style>
-.promo-bar{background:#4a2f22;color:#fff;text-align:center;padding:10px 16px;font:700 13px/1.4 'PT Sans',Arial,sans-serif}
-.promo-bar a{color:#fff;display:inline-block;min-height:24px}
-</style>
 @endif
